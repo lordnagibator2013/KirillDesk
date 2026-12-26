@@ -1,0 +1,18 @@
+# Личные данные, присланные файлы и локальный конфиг с токеном
+inbox/
+data/
+config.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KirillDesk — Телефон ↔ ПК</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Auth Overlay -->
+  <div id="authScreen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="brand-badge">
+        <img src="/icon.svg" alt="" width="36" height="36" />
+        <div>
+          <h1>KirillDesk</h1>
+          <p class="muted">Локальный доступ по Wi-Fi</p>
+        </div>
+      </div>
+      <p class="auth-hint">Введи 6-значный код с экрана ПК или просто отсканируй QR-код камерой телефона.</p>
+      <form id="authForm" class="auth-form">
+        <input id="authInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+               placeholder="Например: K7P9M2" maxlength="16" required />
+        <button type="submit" class="btn btn-primary btn-lg">Войти</button>
+      </form>
+      <p id="authError" class="auth-error hidden"></p>
+    </div>
+  </div>
+
+  <!-- Drag & Drop Fullscreen Overlay (PC) -->
+  <div id="dragOverlay" class="drag-overlay hidden">
+    <div class="drag-box">
+      <div class="drag-icon">⬆</div>
+      <div class="drag-title">Отпусти файлы, чтобы отправить в KirillDesk</div>
+      <div class="muted">Они сразу появятся на телефоне и в папке inbox</div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="appShell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="/icon.svg" alt="" class="logo-icon" />
+        <div>
+          <div class="brand-title">KirillDesk</div>
+          <div class="status-line">
+            <span id="liveDot" class="live-dot"></span>
+            <span id="statusText">Подключение…</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="btnDeviceName" class="btn btn-ghost btn-sm" title="Задать имя этого устройства">
+          <span id="myDeviceNameLabel">Устройство</span> ✎
+        </button>
+        <button id="btnOpenInboxTop" class="btn btn-secondary btn-sm hidden" title="Открыть папку inbox в Проводнике">
+          📁 Папка
+        </button>
+        <button id="btnQrToggle" class="btn btn-secondary btn-sm hidden" title="Показать QR для телефона">
+          QR-код
+        </button>
+        <button id="btnTheme" class="btn btn-ghost btn-sm" title="Сменить тему">☀</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- PC Sidebar / QR Panel (shown on localhost) -->
+      <aside id="pcPanel" class="pc-panel hidden">
+        <div class="card qr-card">
+          <div class="card-head">
+            <h2>Подключить телефон</h2>
+            <span id="clientsPill" class="pill">1 онлайн</span>
+          </div>
+          <div class="qr-frame">
+            <img id="qrImage" alt="QR-код для подключения телефона" />
+          </div>
+          <div class="qr-meta">
+            <label class="field-label" for="ipSelect">Сетевой адрес (Wi-Fi):</label>
+            <select id="ipSelect" class="select"></select>
+            <div class="url-row">
+              <code id="pairUrlText" class="url-code"></code>
+              <button id="btnCopyPairUrl" class="btn btn-secondary btn-xs" type="button">Копировать</button>
+            </div>
+            <div id="tokenRow" class="token-row">
+              <span class="muted">Код:</span>
+              <strong id="tokenValue" class="token-code"></strong>
+              <button id="btnRegenToken" class="btn btn-ghost btn-xs" type="button" title="Сгенерировать новый код">↻</button>
+            </div>
+          </div>
+          <div class="qr-settings">
+            <label class="switch-row">
+              <input id="authToggle" type="checkbox" />
+              <span>Требовать код доступа</span>
+            </label>
+          </div>
+          <div class="inbox-hint">
+            <span class="muted">Папка приёма:</span>
+            <code id="inboxPathText" class="path-code"></code>
+            <button id="btnOpenInboxSide" class="btn btn-secondary btn-sm full-width" type="button">
+              Открыть папку в Проводнике
+            </button>
+          </div>
+          <div class="devices-box">
+            <div class="devices-head">
+              <span class="muted">Подключённые устройства</span>
+            </div>
+            <ul id="devicesList" class="devices-list"></ul>
+            <button id="btnKickClients" class="btn btn-danger btn-xs full-width" type="button">
+              Сбросить код и отключить чужих
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Primary Content -->
+      <section class="content">
+        <!-- Navigation Tabs -->
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="files" role="tab" aria-selected="true">
+            Файлы <span id="filesCount" class="tab-badge">0</span>
+          </button>
+          <button class="tab" data-tab="notes" role="tab" aria-selected="false">
+            Буфер и ссылки <span id="notesCount" class="tab-badge">0</span>
+          </button>
+          <button class="tab" data-tab="tools" role="tab" aria-selected="false">
+            Инструменты
+          </button>
+        </nav>
+
+        <!-- TAB: FILES -->
+        <div id="tab-files" class="tab-panel">
+          <!-- Upload Card -->
+          <div id="dropZone" class="upload-zone">
+            <input id="fileInput" type="file" multiple hidden />
+            <div class="upload-main">
+              <button id="btnPickFiles" class="btn btn-primary btn-lg upload-cta" type="button">
+                + Отправить файлы / фото
+              </button>
+              <p class="upload-sub muted">
+                Без сжатия и ограничений • напрямую по локальному Wi-Fi
+              </p>
+            </div>
+            <div id="uploadQueue" class="upload-queue hidden"></div>
+          </div>
+
+          <!-- Filter & Search -->
+          <div class="toolbar">
+            <div class="filter-pills" id="fileFilters">
+              <button class="filter-pill active" data-filter="all" type="button">Все</button>
+              <button class="filter-pill" data-filter="image" type="button">Фото</button>
+              <button class="filter-pill" data-filter="video" type="button">Видео</button>
+              <button class="filter-pill" data-filter="other" type="button">Файлы</button>
+            </div>
+            <div class="toolbar-right">
+              <input id="fileSearch" class="search-input" type="search" placeholder="Поиск файла…" />
+              <button id="btnRefreshFiles" class="btn btn-ghost btn-sm" type="button" title="Обновить список">↻</button>
+            </div>
+          </div>
+
+          <!-- Files Grid -->
+          <div id="filesGrid" class="files-grid"></div>
+          <div id="filesEmpty" class="empty-state hidden">
+            <div class="empty-icon">📦</div>
+            <div class="empty-title">Пока нет файлов</div>
+            <p class="muted">Выбери фото или документ сверху — или просто кинь файл в папку <code>inbox</code> на ПК.</p>
+          </div>
+        </div>
+
+        <!-- TAB: NOTES / CLIPBOARD -->
+        <div id="tab-notes" class="tab-panel hidden">
+          <form id="noteForm" class="card note-composer">
+            <textarea id="noteInput" rows="3" placeholder="Вставь ссылку, текст, пароль или заметку — мгновенно появится на втором устройстве…"></textarea>
+            <div class="composer-actions">
+              <div class="composer-left">
+                <button id="btnPullPcClip" class="btn btn-secondary btn-sm" type="button" title="Взять текст из буфера обмена Windows">
+                  📋 Взять из буфера ПК
+                </button>
+              </div>
+              <div class="composer-right">
+                <button id="btnSendToPcClip" class="btn btn-secondary btn-sm" type="button" title="Отправить сразу в Ctrl+V на ПК">
+                  → В буфер ПК
+                </button>
+                <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+              </div>
+            </div>
+          </form>
+
+          <div id="notesList" class="notes-list"></div>
+          <div id="notesEmpty" class="empty-state hidden">
+            <div class="empty-icon">💬</div>
+            <div class="empty-title">Общий буфер пуст</div>
+            <p class="muted">Отправь сюда ссылку или текст — он мгновенно появится и на телефоне, и на ПК.</p>
+          </div>
+        </div>
+
+        <!-- TAB: MODULES / TOOLS -->
+        <div id="tab-tools" class="tab-panel hidden">
+          <div class="card info-banner">
+            <div>
+              <strong>Модульная архитектура</strong>
+              <p class="muted">
+                Все инструменты ниже подключаются через <code>kirilldesk/modules.py</code> — сюда легко добавить управление громкостью ПК, скриншоты экрана, запуск скриптов и любые свои идеи.
+              </p>
+            </div>
+          </div>
+          <div id="modulesGrid" class="modules-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Preview Lightbox -->
+  <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="previewBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="previewTitle" class="modal-title"></div>
+        <div class="modal-actions">
+          <a id="previewDownload" class="btn btn-primary btn-sm" download>Скачать</a>
+          <button id="previewClose" class="btn btn-ghost btn-sm" type="button">✕</button>
+        </div>
+      </div>
+      <div id="previewBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
