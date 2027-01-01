@@ -162,8 +162,8 @@ def register_builtin_modules(
         ),
         ModuleAction(
             id="pc_clipboard_set",
-            label="Отправить в буфер ПК",
-            description="Положить текст сразу в буфер обмена Windows (Ctrl+V)",
+            label="Скопировать на ПК",
+            description="Скопировать текст сразу в буфер обмена Windows (Ctrl+V)",
             handler=send_to_pc_clipboard,
         ),
         ModuleAction(

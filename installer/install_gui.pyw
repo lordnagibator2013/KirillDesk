@@ -21,9 +21,10 @@ def _pythonw_path() -> Path:
     return pyw if pyw.is_file() else exe
 
 
-def _create_shortcut(link_path: Path, target: str, arguments: str, workdir: str, desc: str) -> None:
+def _create_shortcut(link_path: Path, target: str, arguments: str, workdir: str, desc: str, icon: Path | None = None) -> None:
     link_path.parent.mkdir(parents=True, exist_ok=True)
     esc = lambda s: s.replace("'", "''")
+    icon_line = f"$sc.IconLocation = '{esc(str(icon))},0'; " if icon and icon.is_file() else ""
     ps = (
         "$ws = New-Object -ComObject WScript.Shell; "
         f"$sc = $ws.CreateShortcut('{esc(str(link_path))}'); "
@@ -31,7 +32,8 @@ def _create_shortcut(link_path: Path, target: str, arguments: str, workdir: str,
         f"$sc.Arguments = '{esc(arguments)}'; "
         f"$sc.WorkingDirectory = '{esc(workdir)}'; "
         f"$sc.Description = '{esc(desc)}'; "
-        "$sc.WindowStyle = 7; "
+        + icon_line
+        + "$sc.WindowStyle = 7; "
         "$sc.Save()"
     )
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True, capture_output=True, timeout=15)
@@ -60,6 +62,7 @@ def run_install(
     add_autostart: bool,
     add_start_menu: bool,
     launch_now: bool,
+    add_desktop: bool = True,
 ) -> None:
     pythonw = _pythonw_path()
     # Если уже запущен старый экземпляр из целевой папки — аккуратно остановим
@@ -76,6 +79,7 @@ def run_install(
 
     appdata = Path(os.environ.get("APPDATA", str(Path.home())))
     run_py = install_dir / "run.py"
+    icon_ico = install_dir / "kirilldesk" / "icon.ico"
     uninstall_pyw = install_dir / "installer" / "uninstall.pyw"
 
     if add_autostart:
@@ -86,6 +90,22 @@ def run_install(
             f'"{run_py}" --no-browser --quiet',
             str(install_dir),
             "KirillDesk — тихий Wi-Fi хаб (Телефон <-> ПК)",
+            icon=icon_ico,
+        )
+
+    if add_desktop:
+        desk_out = subprocess.check_output(
+            ["powershell", "-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"],
+            timeout=10,
+        ).decode("utf-8", errors="replace").strip()
+        desktop_dir = Path(desk_out) if desk_out else (Path.home() / "Desktop")
+        _create_shortcut(
+            desktop_dir / "KirillDesk.lnk",
+            str(pythonw),
+            f'"{run_py}" --quiet',
+            str(install_dir),
+            "Запустить локальный хост KirillDesk и открыть панель",
+            icon=icon_ico,
         )
 
     if add_start_menu:
@@ -96,6 +116,7 @@ def run_install(
             f'"{run_py}" --quiet',
             str(install_dir),
             "Открыть панель KirillDesk",
+            icon=icon_ico,
         )
         if uninstall_pyw.is_file():
             _create_shortcut(
@@ -122,7 +143,7 @@ def run_install(
 def main() -> None:
     root = tk.Tk()
     root.title("Установка KirillDesk")
-    root.geometry("490x340")
+    root.geometry("490x370")
     root.resizable(False, False)
 
     frame = ttk.Frame(root, padding=20)
@@ -149,10 +170,12 @@ def main() -> None:
     ttk.Button(dir_row, text="Обзор…", command=browse).pack(side="left", padx=(8, 0))
 
     autostart_var = tk.BooleanVar(value=True)
+    desktop_var = tk.BooleanVar(value=True)
     startmenu_var = tk.BooleanVar(value=True)
     launch_var = tk.BooleanVar(value=True)
 
     ttk.Checkbutton(frame, text="Тихий автозапуск с Windows (~1–2 МБ ОЗУ в простое)", variable=autostart_var).pack(anchor="w", pady=3)
+    ttk.Checkbutton(frame, text="Создать ярлык на рабочем столе", variable=desktop_var).pack(anchor="w", pady=3)
     ttk.Checkbutton(frame, text="Создать ярлыки в меню «Пуск» (KirillDesk + Удаление)", variable=startmenu_var).pack(anchor="w", pady=3)
     ttk.Checkbutton(frame, text="Запустить сразу после установки и открыть панель", variable=launch_var).pack(anchor="w", pady=3)
 
@@ -170,7 +193,7 @@ def main() -> None:
         status_var.set("Установка…")
         root.update_idletasks()
         try:
-            run_install(target, autostart_var.get(), startmenu_var.get(), launch_var.get())
+            run_install(target, autostart_var.get(), startmenu_var.get(), launch_var.get(), add_desktop=desktop_var.get())
         except Exception as exc:
             status_var.set("")
             messagebox.showerror("Ошибка установки", str(exc))

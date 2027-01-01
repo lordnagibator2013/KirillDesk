@@ -117,6 +117,7 @@ class KirillDeskServer(ThreadingHTTPServer):
             self._trim_thread.start()
 
     def request_shutdown(self) -> None:
+        self.events.publish("host_stopped", {"reason": "Хост остановлен с ПК"})
         self.shutdown_event.set()
         threading.Thread(target=self.shutdown, daemon=True).start()
 

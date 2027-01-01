@@ -130,9 +130,26 @@
   // --- Auth ---
   function showAuthScreen() {
     $('appShell').classList.add('hidden');
+    $('stoppedScreen').classList.add('hidden');
     $('authScreen').classList.remove('hidden');
     setTimeout(() => $('authInput').focus(), 50);
   }
+
+  function showStoppedScreen(customMsg) {
+    if (state.sse) {
+      state.sse.close();
+      state.sse = null;
+    }
+    $('appShell').classList.add('hidden');
+    $('authScreen').classList.add('hidden');
+    if (customMsg) $('stoppedHint').textContent = customMsg;
+    $('stoppedScreen').classList.remove('hidden');
+  }
+
+  $('btnRetryConnect').addEventListener('click', () => {
+    $('stoppedScreen').classList.add('hidden');
+    bootstrap();
+  });
 
   $('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -171,10 +188,12 @@
     const s = state.status;
     const isLocal = !!(s && s.is_localhost);
     const layout = document.querySelector('.layout');
-    $('pcPanel').classList.toggle('hidden', !isLocal);
+    // Панель с QR-кодом по умолчанию свернута — открывается кнопкой «QR-код» в шапке
+    $('pcPanel').classList.add('hidden');
     $('btnOpenInboxTop').classList.toggle('hidden', !isLocal);
     $('btnQrToggle').classList.toggle('hidden', !isLocal);
-    layout.classList.toggle('has-sidebar', isLocal);
+    $('btnStopHostTop').classList.toggle('hidden', !isLocal);
+    layout.classList.remove('has-sidebar');
 
     if (!isLocal) return;
 
@@ -262,8 +281,11 @@
   function renderConnectedDevices(clients) {
     const list = $('devicesList');
     const pill = $('clientsPill');
+    const qrBtn = $('btnQrToggle');
     const items = Array.isArray(clients) ? clients : [];
-    if (pill) pill.textContent = (items.length || 1) + ' онлайн';
+    const count = items.length || 1;
+    if (pill) pill.textContent = count + ' онлайн';
+    if (qrBtn) qrBtn.textContent = `QR-код (${count})`;
     if (!list) return;
     list.innerHTML = '';
     items.forEach((c) => {
@@ -285,18 +307,28 @@
   }
 
   $('btnKickClients').addEventListener('click', async () => {
-    if (!confirm('Сменить код доступа и отключить все внешние устройства? Телефону нужно будет заново отсканировать QR-код.')) return;
+    if (!confirm('Отключить все внешние сессии и сменить код доступа? Телефону нужно будет заново отсканировать QR-код.')) return;
     try {
       const res = await api('/api/clients/kick', { method: 'POST', body: '{}' });
       state.status.token = res.token;
       state.status.auth_enabled = res.auth_enabled;
       updateQrDisplay();
       renderConnectedDevices(res.connected_devices);
-      showToast(`Код обновлён (${res.token}), отключено: ${res.kicked}`);
+      showToast(`Сессии сброшены, новый код: ${res.token}`);
     } catch (ex) {
       showToast(ex.message);
     }
   });
+
+  async function stopHostFromUi() {
+    if (!confirm('Остановить локальный хост KirillDesk? Чтобы запустить снова, нажми ярлык KirillDesk на рабочем столе.')) return;
+    try {
+      await api('/api/modules/pc_tools/stop_server', { method: 'POST', body: '{}' });
+    } catch (_) {}
+    showStoppedScreen('Локальный сервер остановлен. Чтобы снова начать хостить, нажми ярлык KirillDesk на рабочем столе.');
+  }
+  $('btnStopHostTop').addEventListener('click', stopHostFromUi);
+  $('btnStopHostSide').addEventListener('click', stopHostFromUi);
 
   // --- Tabs ---
   document.querySelectorAll('.tab').forEach((btn) => {
@@ -640,21 +672,24 @@
       copyBtn.textContent = 'Копировать';
       copyBtn.addEventListener('click', () => copyText(n.text));
 
-      const pcClipBtn = document.createElement('button');
-      pcClipBtn.type = 'button';
-      pcClipBtn.className = 'btn btn-ghost btn-xs';
-      pcClipBtn.textContent = 'В буфер ПК';
-      pcClipBtn.addEventListener('click', async () => {
-        try {
-          const r = await api('/api/modules/pc_tools/pc_clipboard_set', {
-            method: 'POST',
-            body: JSON.stringify({ text: n.text }),
-          });
-          showToast(r.message || 'Скопировано в буфер ПК');
-        } catch (ex) {
-          showToast(ex.message);
-        }
-      });
+      const isLocal = !!(state.status && state.status.is_localhost);
+      const pcClipBtn = !isLocal ? document.createElement('button') : null;
+      if (pcClipBtn) {
+        pcClipBtn.type = 'button';
+        pcClipBtn.className = 'btn btn-ghost btn-xs';
+        pcClipBtn.textContent = 'Скопировать на ПК';
+        pcClipBtn.addEventListener('click', async () => {
+          try {
+            const r = await api('/api/modules/pc_tools/pc_clipboard_set', {
+              method: 'POST',
+              body: JSON.stringify({ text: n.text }),
+            });
+            showToast(r.message || 'Скопировано на ПК');
+          } catch (ex) {
+            showToast(ex.message);
+          }
+        });
+      }
 
       const pinBtn = document.createElement('button');
       pinBtn.type = 'button';
@@ -682,7 +717,11 @@
         }
       });
 
-      acts.append(copyBtn, pcClipBtn, pinBtn, delBtn);
+      if (pcClipBtn) {
+        acts.append(copyBtn, pcClipBtn, pinBtn, delBtn);
+      } else {
+        acts.append(copyBtn, pinBtn, delBtn);
+      }
       foot.append(meta, acts);
       card.append(txt, foot);
       list.appendChild(card);
@@ -831,6 +870,10 @@
       state.sse = null;
       showToast('Доступ был сброшен с ПК — введи новый код');
       showAuthScreen();
+    });
+
+    es.addEventListener('host_stopped', () => {
+      showStoppedScreen('Хост KirillDesk был остановлен с ПК.');
     });
 
     es.addEventListener('file_added', (e) => {

@@ -12,6 +12,21 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <!-- Host Stopped Overlay -->
+  <div id="stoppedScreen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="brand-badge">
+        <img src="/icon.svg" alt="" width="36" height="36" />
+        <div>
+          <h1>Хост остановлен</h1>
+          <p class="muted">KirillDesk выключен</p>
+        </div>
+      </div>
+      <p id="stoppedHint" class="auth-hint">Локальный сервер остановлен. Чтобы снова начать хостить, нажми ярлык <strong>KirillDesk</strong> на рабочем столе.</p>
+      <button id="btnRetryConnect" type="button" class="btn btn-primary btn-lg full-width">Проверить подключение</button>
+    </div>
+  </div>
+
   <!-- Auth Overlay -->
   <div id="authScreen" class="auth-screen hidden">
     <div class="auth-card">
@@ -64,6 +79,9 @@
         <button id="btnQrToggle" class="btn btn-secondary btn-sm hidden" title="Показать QR для телефона">
           QR-код
         </button>
+        <button id="btnStopHostTop" class="btn btn-danger btn-sm hidden" title="Полностью остановить локальный хост KirillDesk">
+          ⏹ Стоп хост
+        </button>
         <button id="btnTheme" class="btn btn-ghost btn-sm" title="Сменить тему">☀</button>
       </div>
     </header>
@@ -110,8 +128,11 @@
               <span class="muted">Подключённые устройства</span>
             </div>
             <ul id="devicesList" class="devices-list"></ul>
-            <button id="btnKickClients" class="btn btn-danger btn-xs full-width" type="button">
-              Сбросить код и отключить чужих
+            <button id="btnKickClients" class="btn btn-secondary btn-xs full-width" type="button">
+              Отключить сессию (выкинуть всех)
+            </button>
+            <button id="btnStopHostSide" class="btn btn-danger btn-xs full-width" type="button">
+              ⏹ Остановить хост
             </button>
           </div>
         </div>
@@ -125,7 +146,7 @@
             Файлы <span id="filesCount" class="tab-badge">0</span>
           </button>
           <button class="tab" data-tab="notes" role="tab" aria-selected="false">
-            Буфер и ссылки <span id="notesCount" class="tab-badge">0</span>
+            Текст и ссылки <span id="notesCount" class="tab-badge">0</span>
           </button>
           <button class="tab" data-tab="tools" role="tab" aria-selected="false">
             Инструменты
@@ -182,8 +203,8 @@
                 </button>
               </div>
               <div class="composer-right">
-                <button id="btnSendToPcClip" class="btn btn-secondary btn-sm" type="button" title="Отправить сразу в Ctrl+V на ПК">
-                  → В буфер ПК
+                <button id="btnSendToPcClip" class="btn btn-secondary btn-sm" type="button" title="Скопировать текст сразу в буфер ПК (Ctrl+V)">
+                  Скопировать
                 </button>
                 <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
               </div>

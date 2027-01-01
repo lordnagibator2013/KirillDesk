@@ -37,6 +37,15 @@ def main() -> None:
     sm_dir = appdata / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "KirillDesk"
     if sm_dir.exists():
         shutil.rmtree(sm_dir, ignore_errors=True)
+    try:
+        desk_out = subprocess.check_output(
+            ["powershell", "-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"],
+            timeout=10,
+        ).decode("utf-8", errors="replace").strip()
+        if desk_out:
+            (Path(desk_out) / "KirillDesk.lnk").unlink(missing_ok=True)
+    except Exception:
+        pass
 
     # 3. Удаляем файлы программы
     for item in ("kirilldesk", "data", "run.py", "README.md", "config.json"):
