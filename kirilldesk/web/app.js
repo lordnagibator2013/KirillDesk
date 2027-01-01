@@ -122,9 +122,23 @@
     });
   }
 
+  const SVG = {
+    sun: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    moon: '<svg class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    monitor: '<svg class="ic" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+    phone: '<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+    pin: '<svg class="ic ic-sm ic-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>',
+    video: '<svg class="ic-lg" viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="2"/><polygon points="23 7 17 12 23 17 23 7"/></svg>',
+    audio: '<svg class="ic-lg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    pdf: '<svg class="ic-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+    archive: '<svg class="ic-lg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>',
+    text: '<svg class="ic-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>',
+    file: '<svg class="ic-lg" viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>',
+  };
+
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
-    $('btnTheme').textContent = theme === 'light' ? '🌙' : '☀';
+    $('btnTheme').innerHTML = theme === 'light' ? SVG.moon : SVG.sun;
   }
 
   // --- Auth ---
@@ -281,17 +295,17 @@
   function renderConnectedDevices(clients) {
     const list = $('devicesList');
     const pill = $('clientsPill');
-    const qrBtn = $('btnQrToggle');
+    const qrLabel = $('qrToggleLabel');
     const items = Array.isArray(clients) ? clients : [];
     const count = items.length || 1;
     if (pill) pill.textContent = count + ' онлайн';
-    if (qrBtn) qrBtn.textContent = `QR-код (${count})`;
+    if (qrLabel) qrLabel.textContent = `QR-код (${count})`;
     if (!list) return;
     list.innerHTML = '';
     items.forEach((c) => {
       const li = document.createElement('li');
       li.className = 'device-row' + (c.is_localhost ? '' : ' remote');
-      const icon = c.is_localhost ? '💻' : '📱';
+      const icon = c.is_localhost ? SVG.monitor : SVG.phone;
       const label = c.device || 'Устройство';
       const sub = `${c.browser || 'Браузер'} • ${c.ip || ''}`;
       li.innerHTML = `
@@ -450,8 +464,8 @@
     } catch (_) {}
   }
 
-  function fileEmoji(kind) {
-    return { image: '🖼', video: '🎬', audio: '🎵', pdf: '📄', archive: '🗜', text: '📝' }[kind] || '📁';
+  function fileIconSvg(kind) {
+    return SVG[kind] || SVG.file;
   }
 
   function renderFiles() {
@@ -493,7 +507,7 @@
       } else {
         const ic = document.createElement('div');
         ic.className = 'file-icon-big';
-        ic.textContent = fileEmoji(f.kind);
+        ic.innerHTML = fileIconSvg(f.kind);
         thumb.appendChild(ic);
       }
       if (ext) {
@@ -661,7 +675,7 @@
 
       const meta = document.createElement('span');
       meta.className = 'muted';
-      meta.textContent = `${n.pinned ? '📌 ' : ''}${n.sender || 'Устройство'} • ${formatRelTime(n.created_at)}`;
+      meta.innerHTML = `${n.pinned ? SVG.pin : ''}${escapeHtml(n.sender || 'Устройство')} • ${escapeHtml(formatRelTime(n.created_at))}`;
 
       const acts = document.createElement('div');
       acts.className = 'note-actions';

@@ -168,8 +168,8 @@ def register_builtin_modules(
         ),
         ModuleAction(
             id="pc_clipboard_get",
-            label="Взять из буфера ПК",
-            description="Забрать текущий текст из буфера обмена Windows",
+            label="Вставить с ПК",
+            description="Вставить текущий текст из буфера обмена Windows",
             handler=pull_pc_clipboard,
         ),
         ModuleAction(

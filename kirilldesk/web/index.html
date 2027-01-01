@@ -50,7 +50,9 @@
   <!-- Drag & Drop Fullscreen Overlay (PC) -->
   <div id="dragOverlay" class="drag-overlay hidden">
     <div class="drag-box">
-      <div class="drag-icon">⬆</div>
+      <div class="drag-icon">
+        <svg class="ic-lg" style="width:44px;height:44px;color:var(--primary)" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
       <div class="drag-title">Отпусти файлы, чтобы отправить в KirillDesk</div>
       <div class="muted">Они сразу появятся на телефоне и в папке inbox</div>
     </div>
@@ -71,18 +73,22 @@
       </div>
       <div class="topbar-right">
         <button id="btnDeviceName" class="btn btn-ghost btn-sm" title="Задать имя этого устройства">
-          <span id="myDeviceNameLabel">Устройство</span> ✎
+          <span id="myDeviceNameLabel">Устройство</span>
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
         </button>
         <button id="btnOpenInboxTop" class="btn btn-secondary btn-sm hidden" title="Открыть папку inbox в Проводнике">
-          📁 Папка
+          <svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Папка</span>
         </button>
         <button id="btnQrToggle" class="btn btn-secondary btn-sm hidden" title="Показать QR для телефона">
-          QR-код
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3h-3M14 20h7v-3"/></svg>
+          <span id="qrToggleLabel">QR-код</span>
         </button>
         <button id="btnStopHostTop" class="btn btn-danger btn-sm hidden" title="Полностью остановить локальный хост KirillDesk">
-          ⏹ Стоп хост
+          <svg class="ic" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+          <span>Стоп хост</span>
         </button>
-        <button id="btnTheme" class="btn btn-ghost btn-sm" title="Сменить тему">☀</button>
+        <button id="btnTheme" class="btn btn-ghost btn-sm" title="Сменить тему" aria-label="Сменить тему"></button>
       </div>
     </header>
 
@@ -107,7 +113,9 @@
             <div id="tokenRow" class="token-row">
               <span class="muted">Код:</span>
               <strong id="tokenValue" class="token-code"></strong>
-              <button id="btnRegenToken" class="btn btn-ghost btn-xs" type="button" title="Сгенерировать новый код">↻</button>
+              <button id="btnRegenToken" class="btn btn-ghost btn-xs" type="button" title="Сгенерировать новый код" aria-label="Новый код">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+              </button>
             </div>
           </div>
           <div class="qr-settings">
@@ -132,7 +140,8 @@
               Отключить сессию (выкинуть всех)
             </button>
             <button id="btnStopHostSide" class="btn btn-danger btn-xs full-width" type="button">
-              ⏹ Остановить хост
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              <span>Остановить хост</span>
             </button>
           </div>
         </div>
@@ -160,7 +169,8 @@
             <input id="fileInput" type="file" multiple hidden />
             <div class="upload-main">
               <button id="btnPickFiles" class="btn btn-primary btn-lg upload-cta" type="button">
-                + Отправить файлы / фото
+                <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Отправить файлы / фото</span>
               </button>
               <p class="upload-sub muted">
                 Без сжатия и ограничений • напрямую по локальному Wi-Fi
@@ -179,14 +189,18 @@
             </div>
             <div class="toolbar-right">
               <input id="fileSearch" class="search-input" type="search" placeholder="Поиск файла…" />
-              <button id="btnRefreshFiles" class="btn btn-ghost btn-sm" type="button" title="Обновить список">↻</button>
+              <button id="btnRefreshFiles" class="btn btn-ghost btn-sm" type="button" title="Обновить список" aria-label="Обновить список">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+              </button>
             </div>
           </div>
 
           <!-- Files Grid -->
           <div id="filesGrid" class="files-grid"></div>
           <div id="filesEmpty" class="empty-state hidden">
-            <div class="empty-icon">📦</div>
+            <div class="empty-icon">
+              <svg class="ic-lg" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </div>
             <div class="empty-title">Пока нет файлов</div>
             <p class="muted">Выбери фото или документ сверху — или просто кинь файл в папку <code>inbox</code> на ПК.</p>
           </div>
@@ -198,22 +212,29 @@
             <textarea id="noteInput" rows="3" placeholder="Вставь ссылку, текст, пароль или заметку — мгновенно появится на втором устройстве…"></textarea>
             <div class="composer-actions">
               <div class="composer-left">
-                <button id="btnPullPcClip" class="btn btn-secondary btn-sm" type="button" title="Взять текст из буфера обмена Windows">
-                  📋 Взять из буфера ПК
+                <button id="btnPullPcClip" class="btn btn-secondary btn-sm" type="button" title="Вставить текст из буфера обмена ПК">
+                  <svg class="ic" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                  <span>Вставить</span>
                 </button>
               </div>
               <div class="composer-right">
                 <button id="btnSendToPcClip" class="btn btn-secondary btn-sm" type="button" title="Скопировать текст сразу в буфер ПК (Ctrl+V)">
-                  Скопировать
+                  <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span>Скопировать</span>
                 </button>
-                <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+                <button type="submit" class="btn btn-primary btn-sm">
+                  <svg class="ic" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  <span>Отправить</span>
+                </button>
               </div>
             </div>
           </form>
 
           <div id="notesList" class="notes-list"></div>
           <div id="notesEmpty" class="empty-state hidden">
-            <div class="empty-icon">💬</div>
+            <div class="empty-icon">
+              <svg class="ic-lg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
             <div class="empty-title">Общий буфер пуст</div>
             <p class="muted">Отправь сюда ссылку или текст — он мгновенно появится и на телефоне, и на ПК.</p>
           </div>
