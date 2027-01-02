@@ -3,13 +3,9 @@ inbox/
 data/
 config.json
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-venv/
-*.egg-info/
+# Собранные бинарники (публикуются в GitHub Releases)
+KirillDesk.exe
+*.exe
 
 # OS / IDE
 .DS_Store

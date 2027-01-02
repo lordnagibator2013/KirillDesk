@@ -1,33 +1,21 @@
 ﻿<#
 .SYNOPSIS
-    Быстрая консольная установка KirillDesk на Windows (один запуск — всё настроено).
-.EXAMPLE
-    powershell -ExecutionPolicy Bypass -File .\installer\Install-KirillDesk.ps1
+    Установщик KirillDesk (Go native, без Python).
+.DESCRIPTION
+    Если рядом нет KirillDesk.exe, автоматически собирает его через Go и запускает установку (--install).
 #>
 param(
-    [string]$InstallDir = "$env:LOCALAPPDATA\KirillDesk",
-    [switch]$NoAutostart,
-    [switch]$NoLaunch
+    [string]$InstallDir = "$env:LOCALAPPDATA\KirillDesk"
 )
 
 $ErrorActionPreference = "Stop"
-$SourceDir = Split-Path -Parent $PSScriptRoot
+$RepoDir = Split-Path -Parent $PSScriptRoot
+$ExePath = Join-Path $RepoDir "KirillDesk.exe"
 
-$PyCmd = if (Get-Command py -ErrorAction SilentlyContinue) { "py" } else { "python" }
-Write-Host "Установка KirillDesk в $InstallDir ..." -ForegroundColor Cyan
+if (-not (Test-Path $ExePath)) {
+    Write-Host "KirillDesk.exe не найден — собираю из исходников Go..." -ForegroundColor Cyan
+    & (Join-Path $RepoDir "build.ps1")
+}
 
-$pyCode = @"
-from pathlib import Path
-import sys
-sys.path.insert(0, r'$SourceDir')
-from installer.install_gui import run_install
-run_install(
-    Path(r'$InstallDir'),
-    add_autostart=$(if ($NoAutostart) { 'False' } else { 'True' }),
-    add_start_menu=True,
-    launch_now=$(if ($NoLaunch) { 'False' } else { 'True' }),
-)
-print('KirillDesk успешно установлен!')
-"@
-
-$pyCode | & $PyCmd -
+Write-Host "Устанавливаю KirillDesk в $InstallDir ..." -ForegroundColor Cyan
+& $ExePath --install --install-dir $InstallDir
